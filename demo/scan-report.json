@@ -1,0 +1,145 @@
+{
+  "tool": "WebScope Scanner 1.0",
+  "target": "http://127.0.0.1:8099",
+  "scanned_at": "2026-11-28T06:46:14+00:00",
+  "summary": {
+    "total_findings": 16,
+    "by_severity": {
+      "High": 5,
+      "Medium": 2,
+      "Low": 7,
+      "Info": 2
+    },
+    "overall_risk": "High"
+  },
+  "findings": [
+    {
+      "check": "paths",
+      "severity": "High",
+      "title": "Environment file (.env) exposed",
+      "url": "http://127.0.0.1:8099/.env",
+      "evidence": "HTTP 200, 178 bytes. First bytes: # demo .env -- fake values, for scanner demonstration only APP_ENV=production APP_SECRET=demo-secret",
+      "remediation": "Move secrets out of the web root and block dotfiles at the server; rotate any credentials that were in the exposed file."
+    },
+    {
+      "check": "sqli",
+      "severity": "High",
+      "title": "Error-based SQL injection in parameter 'id'",
+      "url": "http://127.0.0.1:8099/item?id=%27",
+      "evidence": "Payload \"'\" triggered DB error 'you have an error in your sql syntax': <html><body> <h1>Database error</h1> <p>You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near ''' at",
+      "remediation": "Use parameterised queries / prepared statements for ALL database access; never build SQL by string concatenation, and show users generic error pages instead of raw DB errors."
+    },
+    {
+      "check": "paths",
+      "severity": "High",
+      "title": "Git repository metadata (.git/HEAD) exposed",
+      "url": "http://127.0.0.1:8099/.git/HEAD",
+      "evidence": "HTTP 200, 21 bytes. First bytes: ref: refs/heads/main",
+      "remediation": "Never deploy the .git directory to a web server; block /.git/ in the server config and redeploy from a clean export."
+    },
+    {
+      "check": "xss",
+      "severity": "High",
+      "title": "Reflected XSS in parameter 'id'",
+      "url": "http://127.0.0.1:8099/item?id=wscane830fafa%22%3E%3Csvg+onload%3Dalert%281%29%3E",
+      "evidence": "Payload reflected unencoded: rsion for the right syntax to use near 'wscane830fafa\"><svg onload=alert(1)>' at line 1</p> <p>Warning: mysql_fetch_array() expects parameter 1 to be resource, boolean given in /va",
+      "remediation": "Encode all user input for the HTML context before reflecting it (e.g. html.escape in Python), and deploy a Content-Security-Policy as defence in depth."
+    },
+    {
+      "check": "xss",
+      "severity": "High",
+      "title": "Reflected XSS in parameter 'q'",
+      "url": "http://127.0.0.1:8099/search?q=wscan82ea5bb7%22%3E%3Csvg+onload%3Dalert%281%29%3E",
+      "evidence": "Payload reflected unencoded: ml><body><h1>Search</h1><p>Results for: wscan82ea5bb7\"><svg onload=alert(1)></p><p>No products matched your search.</p></body></html>",
+      "remediation": "Encode all user input for the HTML context before reflecting it (e.g. html.escape in Python), and deploy a Content-Security-Policy as defence in depth."
+    },
+    {
+      "check": "headers",
+      "severity": "Medium",
+      "title": "Missing Content-Security-Policy header",
+      "url": "http://127.0.0.1:8099",
+      "evidence": "Response has no Content-Security-Policy header.",
+      "remediation": "Add a Content-Security-Policy header (e.g. \"default-src 'self'\") to limit what the browser will load/execute, which blunts the impact of any XSS that slips through."
+    },
+    {
+      "check": "redirect",
+      "severity": "Medium",
+      "title": "Open redirect in parameter 'next'",
+      "url": "http://127.0.0.1:8099/redirect?next=https%3A%2F%2Fexample.org%2Fwscan-redirect-check",
+      "evidence": "HTTP 302 with Location: https://example.org/wscan-redirect-check",
+      "remediation": "Validate redirect targets against an allowlist of local paths or trusted domains; never redirect to a raw user-supplied URL (a classic phishing amplifier)."
+    },
+    {
+      "check": "paths",
+      "severity": "Low",
+      "title": "Admin interface reachable",
+      "url": "http://127.0.0.1:8099/admin",
+      "evidence": "HTTP 200, 70 bytes. First bytes: <html><body><h1>Admin login</h1><p>Demo admin panel.</p></body></html>",
+      "remediation": "Restrict admin interfaces by IP allowlist and/or strong authentication with MFA; consider a non-obvious path as a minor extra layer, not the control itself."
+    },
+    {
+      "check": "cookies",
+      "severity": "Low",
+      "title": "Cookie 'sessionid' missing HttpOnly flag",
+      "url": "http://127.0.0.1:8099",
+      "evidence": "Set-Cookie: sessionid=demo-session-123; Path=/",
+      "remediation": "Set the HttpOnly flag so JavaScript cannot read the cookie; this limits session theft via XSS."
+    },
+    {
+      "check": "cookies",
+      "severity": "Low",
+      "title": "Cookie 'sessionid' missing SameSite flag",
+      "url": "http://127.0.0.1:8099",
+      "evidence": "Set-Cookie: sessionid=demo-session-123; Path=/",
+      "remediation": "Set SameSite=Lax (or Strict) so the cookie is not sent on cross-site requests, reducing CSRF risk."
+    },
+    {
+      "check": "cookies",
+      "severity": "Low",
+      "title": "Cookie 'sessionid' missing Secure flag",
+      "url": "http://127.0.0.1:8099",
+      "evidence": "Set-Cookie: sessionid=demo-session-123; Path=/",
+      "remediation": "Set the Secure flag so the cookie is only sent over HTTPS connections."
+    },
+    {
+      "check": "headers",
+      "severity": "Low",
+      "title": "Missing Referrer-Policy header",
+      "url": "http://127.0.0.1:8099",
+      "evidence": "Response has no Referrer-Policy header.",
+      "remediation": "Add e.g. \"Referrer-Policy: no-referrer\" or \"strict-origin-when-cross-origin\" to stop URLs (which may contain tokens) leaking to third parties."
+    },
+    {
+      "check": "headers",
+      "severity": "Low",
+      "title": "Missing X-Content-Type-Options: nosniff",
+      "url": "http://127.0.0.1:8099",
+      "evidence": "Response has no \"X-Content-Type-Options: nosniff\".",
+      "remediation": "Add \"X-Content-Type-Options: nosniff\" so browsers do not MIME-sniff responses into executable content types."
+    },
+    {
+      "check": "headers",
+      "severity": "Low",
+      "title": "Missing X-Frame-Options (clickjacking)",
+      "url": "http://127.0.0.1:8099",
+      "evidence": "No X-Frame-Options header and no CSP frame-ancestors directive.",
+      "remediation": "Send \"X-Frame-Options: DENY\" (or SAMEORIGIN) or a CSP frame-ancestors directive so other sites cannot frame yours."
+    },
+    {
+      "check": "headers",
+      "severity": "Info",
+      "title": "HSTS not present (target is plain HTTP)",
+      "url": "http://127.0.0.1:8099",
+      "evidence": "Target speaks HTTP, so HSTS cannot be verified.",
+      "remediation": "Serve the site over HTTPS and add Strict-Transport-Security; HSTS only applies to HTTPS."
+    },
+    {
+      "check": "headers",
+      "severity": "Info",
+      "title": "Missing Permissions-Policy header",
+      "url": "http://127.0.0.1:8099",
+      "evidence": "Response has no Permissions-Policy header.",
+      "remediation": "Add a Permissions-Policy header disabling browser features the site does not need (camera, microphone, geolocation)."
+    }
+  ]
+}
